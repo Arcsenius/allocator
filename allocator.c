@@ -138,17 +138,16 @@ int allocator_init(allocator_context init_context, allocator_context *to_init,
     allocate_implementation allocate, deallocate_implementation deallocate,
     size_t available_space_size, allocator_fit_mode initial_fit_mode){
 
-    if (to_init == NULL) return -1;
+    if (to_init == NULL || available_space_size == 0 || !valid_fit(initial_fit_mode) ||
+        (init_context != NULL && (allocate == NULL || deallocate == NULL))) return -1;
 
-    size_t N = 0;
-
-    while (((size_t)1 << N) < available_space_size){
-        N++;
+    size_t root_span = 1;
+    while (root_span < available_space_size) {
+        if (root_span > SIZE_MAX / 2) return -1;
+        root_span *= 2;
     }
-
-    size_t root_span = (size_t)1 << N;
-    size_t tree_size = (size_t)1 << (N + 1);
-
+    if (root_span > (SIZE_MAX - sizeof(Allocator)) / 3) return -1;
+    size_t tree_size = root_span * 2;
     size_t total_size = sizeof(Allocator) + tree_size + root_span;
 
     void* raw_memory = NULL;
@@ -244,7 +243,7 @@ Buddy find_worst_free(const Allocator* a, Buddy b, size_t size){
 
 int allocator_malloc(allocator_context context, size_t block_size, allocator_block* result_target){
 
-    if(context == NULL || result_target == NULL) return -1;
+    if(context == NULL || result_target == NULL || block_size == 0) return -1;
 
     Allocator* a = (Allocator*)context;
     Buddy root = {1, 0, a->root_span};
@@ -332,7 +331,7 @@ int allocator_free(allocator_context context, allocator_block *to_deallocate){
 
 
 int allocator_deinit(allocator_context *to_deinit){
-    if(*to_deinit == NULL || to_deinit == NULL)
+    if(to_deinit == NULL || *to_deinit == NULL)
         return -1;
 
     Allocator* a = (Allocator*)(*to_deinit);
