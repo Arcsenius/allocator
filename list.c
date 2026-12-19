@@ -41,10 +41,11 @@ void list_destroy(List* list) {
 int list_add(List* list, Data new_data) {
     if (list == NULL) return -1;
     
-    ListNode* new_node = NULL;
-    if (allocator_malloc(list->allocator, sizeof(ListNode), (allocator_block*)&new_node) != 0) {
+    allocator_block block = NULL;
+    if (allocator_malloc(list->allocator, sizeof(ListNode), &block) != 0) {
         return -1;
     }
+    ListNode* new_node = block;
     
     new_node->data = new_data;
     new_node->next = NULL;
